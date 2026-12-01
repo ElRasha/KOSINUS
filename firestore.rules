@@ -1,0 +1,36 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isActiveAdmin() {
+      return isSignedIn()
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role == "admin"
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.status == "active";
+    }
+
+    // User profiles
+    match /users/{userId} {
+
+      // User can read their own profile.
+      // Admin can read all user profiles.
+      allow read: if isSignedIn()
+        && (
+          request.auth.uid == userId
+          || isActiveAdmin()
+        );
+
+      // All user mutations must go through trusted backend.
+      allow create, update, delete: if false;
+    }
+  }
+}

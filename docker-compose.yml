@@ -1,0 +1,38 @@
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kosinus-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - firebase-emulator
+
+  
+  firebase-emulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.firebase
+    container_name: kosinus-firebase
+    ports:
+      - "4000:4000"
+      - "8080:8080"
+      - "9099:9099"
+      - "5001:5001"
+    volumes:
+      - .:/app
+      - ./emulator-data:/app/emulator-data
+    working_dir: /app
+    command: >
+      firebase emulators:start
+      --project demo-kosinus
+      --only auth,firestore,functions
+      --import=/app/emulator-data
+      --export-on-exit=/app/emulator-data
